@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ReMap</title>
+  <link rel="stylesheet" href="../../vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <div class="brand">ReMap</div>
+    <div id="status" class="status">Starting…</div>
+    <button id="rescan" title="Re-read listings on this page">↻</button>
+    <button id="settings" title="Settings">⚙</button>
+  </header>
+  <div id="map-wrap">
+    <div id="map"></div>
+    <iframe id="gmap" hidden title="Google Map"></iframe>
+  </div>
+  <div id="progress"><div id="progress-bar"></div></div>
+  <main id="list"></main>
+  <script src="../../vendor/leaflet/leaflet.js"></script>
+  <script src="popup-content.js"></script>
+  <script src="map-osm.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

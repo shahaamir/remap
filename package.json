@@ -1,0 +1,10 @@
+{
+  "name": "remap",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension: show 99acres / MagicBricks listings on a map",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e.js"
+  }
+}
