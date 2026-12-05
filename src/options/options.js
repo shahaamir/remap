@@ -11,7 +11,8 @@ function syncUi() {
   $('google-box').style.opacity = google ? 1 : 0.5;
 }
 
-chrome.storage.sync.get({ provider: 'osm', googleApiKey: '' }).then(s => {
+chrome.storage.sync.get({ provider: 'osm', googleApiKey: '', tiles: 'esri-street' }).then(s => {
+  $('tiles').value = s.tiles;
   document.querySelector(`input[name=provider][value=${s.provider === 'google' ? 'google' : 'osm'}]`).checked = true;
   $('key').value = s.googleApiKey;
   syncUi();
@@ -28,7 +29,7 @@ $('save').addEventListener('click', async () => {
     return;
   }
   $('saved').style.color = '';
-  await chrome.storage.sync.set({ provider, googleApiKey });
+  await chrome.storage.sync.set({ provider, googleApiKey, tiles: $('tiles').value });
   flash('Saved.');
 });
 

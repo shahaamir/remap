@@ -2,6 +2,26 @@
 (function (root) {
   'use strict';
 
+  const ESRI_ATTR = 'Tiles &copy; <a href="https://www.esri.com" target="_blank">Esri</a> &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS user community';
+  const DEFAULT_TILES = 'esri-street';
+  const TILE_SOURCES = {
+    'esri-street': {
+      label: 'Street map (Esri)',
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      options: { maxZoom: 19, attribution: ESRI_ATTR }
+    },
+    'esri-satellite': {
+      label: 'Satellite (Esri)',
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      options: { maxZoom: 19, attribution: 'Tiles &copy; Esri &mdash; Esri, Maxar, Earthstar Geographics, and the GIS user community' }
+    },
+    'carto': {
+      label: 'Light map (CARTO)',
+      url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+      options: { subdomains: 'abcd', maxZoom: 20, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank">CARTO</a>' }
+    }
+  };
+
   function countIcon(n, approximate) {
     return L.divIcon({
       className: 'remap-count-marker' + (approximate ? ' is-approx' : ''),
@@ -12,17 +32,14 @@
     });
   }
 
-  function create(el, actions) {
+  function create(el, actions, tileId) {
     const map = L.map(el, { zoomControl: true }).setView([21.0, 78.0], 5); // India
-    // CARTO basemap (OpenStreetMap data). OSM's own tile servers block requests
-    // from extension pages because they carry no http(s) Referer.
+    // Free tile sources that work from an extension page (no Referer, no key).
+    // OSM's own tile servers block extension pages, so they are not offered.
+    const src = TILE_SOURCES[tileId] || TILE_SOURCES[DEFAULT_TILES];
     let tileErrors = 0;
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd',
-      maxZoom: 20,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank">CARTO</a>'
-    }).on('tileerror', () => {
-      if (++tileErrors === 5 && actions.notice) actions.notice('Map tiles failed to load. Check your connection.');
+    L.tileLayer(src.url, src.options).on('tileerror', () => {
+      if (++tileErrors === 5 && actions.notice) actions.notice('Map tiles failed to load. Try another map style in ⚙ Settings.');
     }).addTo(map);
     L.Icon.Default.imagePath = '../../vendor/leaflet/images/';
 
@@ -62,5 +79,5 @@
     };
   }
 
-  root.ReMapOsm = { create };
+  root.ReMapOsm = { create, TILE_SOURCES, DEFAULT_TILES };
 })(globalThis);

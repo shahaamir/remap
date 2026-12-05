@@ -26,7 +26,7 @@ Open **⚙ Settings** in the side panel (or the extension's Options page).
 
 | Provider | Key | Notes |
 |---|---|---|
-| **OpenStreetMap** (default) | none | Leaflet map with CARTO tiles (OpenStreetMap data); Nominatim geocoding, falling back to Photon if Nominatim refuses requests. Nominatim allows about one request per second, so a page of 30 new localities takes about 30 seconds the first time. Results are cached for 30 days. |
+| **OpenStreetMap** (default) | none | Leaflet map with free Esri street/satellite or CARTO tiles (pick the style in settings); Nominatim geocoding, falling back to Photon if Nominatim refuses requests. Nominatim allows about one request per second, so a page of 30 new localities takes about 30 seconds the first time. Results are cached for 30 days. |
 | **Google Maps** | your API key | Google map and Google Geocoding. Faster and usually better at matching Indian localities. |
 
 To use Google Maps:

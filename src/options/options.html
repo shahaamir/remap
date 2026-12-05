@@ -20,7 +20,14 @@
   <h1>ReMap settings</h1>
   <fieldset>
     <legend>Map &amp; geocoding provider</legend>
-    <label><input type="radio" name="provider" value="osm"> OpenStreetMap data (free, no key; CARTO tiles, Nominatim/Photon geocoding; about one new location per second)</label>
+    <label><input type="radio" name="provider" value="osm"> Free maps (no key; OpenStreetMap geocoding, about one new location per second)</label>
+    <label style="margin-left:24px">Map style:
+      <select id="tiles">
+        <option value="esri-street">Street map (Esri)</option>
+        <option value="esri-satellite">Satellite (Esri)</option>
+        <option value="carto">Light map (CARTO)</option>
+      </select>
+    </label>
     <label><input type="radio" name="provider" value="google"> Google Maps (needs an API key)</label>
   </fieldset>
   <fieldset id="google-box">

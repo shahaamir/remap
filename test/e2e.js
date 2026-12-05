@@ -24,7 +24,7 @@ const COORDS = {
 };
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP88P/LfwAJYgPPhjvTzwAAAABJRU5ErkJggg==', 'base64');
 
-const net = { blockNominatim: false, photonHits: 0 };
+const net = { blockNominatim: false, photonHits: 0, esriTiles: 0 };
 
 async function stubNetwork(ctx) {
   await ctx.route('https://nominatim.openstreetmap.org/**', route => {
@@ -42,6 +42,7 @@ async function stubNetwork(ctx) {
       features: c ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [c[1], c[0]] }, properties: { name: q, type: 'district' } }] : []
     }) });
   });
+  await ctx.route('https://server.arcgisonline.com/**', r => { net.esriTiles++; r.fulfill({ contentType: 'image/png', body: TILE }); });
   await ctx.route('https://*.basemaps.cartocdn.com/**', r => r.fulfill({ contentType: 'image/png', body: TILE }));
   await ctx.route('https://*.openstreetmap.org/**/*.png', r => r.fulfill({ contentType: 'image/png', body: TILE }));
   await ctx.route('https://tile.openstreetmap.org/**', r => r.fulfill({ contentType: 'image/png', body: TILE }));
@@ -92,10 +93,10 @@ async function run() {
     await page.waitForTimeout(300);
     const highlighted = await page.locator('.remap-highlight').count();
 
-    const ok = rows === c.expectListings && markers === c.expectMarkers && highlighted === 1 &&
+    const ok = rows === c.expectListings && markers === c.expectMarkers && highlighted === 1 && net.esriTiles > 0 &&
       (!c.blockNominatim || net.photonHits > 0);
     failed = failed || !ok;
-    console.log(`${ok ? 'PASS' : 'FAIL'} ${c.name}: status="${status}" rows=${rows} markers=${markers} highlighted=${highlighted}${c.blockNominatim ? ` photonHits=${net.photonHits}` : ''}`);
+    console.log(`${ok ? 'PASS' : 'FAIL'} ${c.name}: status="${status}" rows=${rows} markers=${markers} highlighted=${highlighted} esriTiles=${net.esriTiles}${c.blockNominatim ? ` photonHits=${net.photonHits}` : ''}`);
     await panel.close();
     await page.close();
   }

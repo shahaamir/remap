@@ -59,20 +59,20 @@ function googleRenderer(apiKey) {
   };
 }
 
-function osmRenderer() {
+function osmRenderer(tiles) {
   $('map').hidden = false;
   $('gmap').hidden = true;
-  const r = ReMapOsm.create($('map'), actions);
+  const r = ReMapOsm.create($('map'), actions, tiles);
   r.onUserMove(() => { state.userMoved = true; });
   return r;
 }
 
 async function setupRenderer() {
-  const s = await chrome.storage.sync.get({ provider: 'osm', googleApiKey: '' });
+  const s = await chrome.storage.sync.get({ provider: 'osm', googleApiKey: '', tiles: 'esri-street' });
   const provider = s.provider === 'google' && s.googleApiKey.trim() ? 'google' : 'osm';
   if (state.renderer) state.renderer.destroy();
   state.provider = provider;
-  state.renderer = provider === 'google' ? googleRenderer(s.googleApiKey.trim()) : osmRenderer();
+  state.renderer = provider === 'google' ? googleRenderer(s.googleApiKey.trim()) : osmRenderer(s.tiles);
   state.userMoved = false;
 }
 
@@ -206,7 +206,7 @@ function render(final) {
   if (total) {
     setStatus(pending
       ? `Locating ${total - pending}/${total}…`
-      : `${located}/${total} listings mapped · ${state.provider === 'google' ? 'Google' : 'OpenStreetMap'}`);
+      : `${located}/${total} listings mapped · ${state.provider === 'google' ? 'Google' : 'Free map'}`);
   }
   if (!total) return;
 
@@ -303,7 +303,8 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg && msg.type === 'REMAP_PAGE_CHANGED' && sender.tab && sender.tab.id === state.tabId) rescanSoon({ keepView: true });
 });
 chrome.storage.onChanged.addListener(async (changes, area) => {
-  if (area !== 'sync' || !(changes.provider || changes.googleApiKey)) return;
+  if (area !== 'sync' || !(changes.provider || changes.googleApiKey || changes.tiles)) return;
+  if (!changes.provider && !changes.googleApiKey) { await setupRenderer(); render(); return; } // style only
   await setupRenderer();
   state.geo.clear();
   state.queryCache.clear();
