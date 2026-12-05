@@ -29,6 +29,7 @@
     "https://*.99acres.com/*",
     "https://*.magicbricks.com/*",
     "https://nominatim.openstreetmap.org/*",
+    "https://photon.komoot.io/*",
     "https://maps.googleapis.com/*"
   ],
   "content_scripts": [

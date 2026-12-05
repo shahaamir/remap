@@ -24,12 +24,25 @@ const COORDS = {
 };
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP88P/LfwAJYgPPhjvTzwAAAABJRU5ErkJggg==', 'base64');
 
+const net = { blockNominatim: false, photonHits: 0 };
+
 async function stubNetwork(ctx) {
   await ctx.route('https://nominatim.openstreetmap.org/**', route => {
+    if (net.blockNominatim) return route.fulfill({ status: 403, contentType: 'text/plain', body: 'Access blocked' });
     const q = new URL(route.request().url()).searchParams.get('q').toLowerCase().replace(/, india$/, '');
     const c = COORDS[q];
     route.fulfill({ contentType: 'application/json', body: JSON.stringify(c ? [{ lat: String(c[0]), lon: String(c[1]), display_name: q }] : []) });
   });
+  await ctx.route('https://photon.komoot.io/**', route => {
+    net.photonHits++;
+    const q = new URL(route.request().url()).searchParams.get('q').toLowerCase().replace(/, india$/, '');
+    const c = COORDS[q];
+    route.fulfill({ contentType: 'application/json', body: JSON.stringify({
+      type: 'FeatureCollection',
+      features: c ? [{ type: 'Feature', geometry: { type: 'Point', coordinates: [c[1], c[0]] }, properties: { name: q, type: 'district' } }] : []
+    }) });
+  });
+  await ctx.route('https://*.basemaps.cartocdn.com/**', r => r.fulfill({ contentType: 'image/png', body: TILE }));
   await ctx.route('https://*.openstreetmap.org/**/*.png', r => r.fulfill({ contentType: 'image/png', body: TILE }));
   await ctx.route('https://tile.openstreetmap.org/**', r => r.fulfill({ contentType: 'image/png', body: TILE }));
   await ctx.route('https://www.magicbricks.com/**', r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(__dirname, 'fixtures/magicbricks.html')) }));
@@ -50,10 +63,16 @@ async function run() {
 
   const cases = [
     { name: 'magicbricks', url: 'https://www.magicbricks.com/property-for-sale/residential-real-estate?cityName=Noida', expectListings: 5, expectMarkers: 4 },
-    { name: '99acres', url: 'https://www.99acres.com/flats-in-pune-ffid', expectListings: 4, expectMarkers: 4 }
+    { name: '99acres', url: 'https://www.99acres.com/flats-in-pune-ffid', expectListings: 4, expectMarkers: 4 },
+    // Nominatim refuses (403): geocoding must fall back to Photon.
+    { name: 'photon-fallback', url: 'https://www.magicbricks.com/property-for-sale/residential-real-estate?cityName=Noida', expectListings: 5, expectMarkers: 4, blockNominatim: true }
   ];
   let failed = false;
   for (const c of cases) {
+    if (c.blockNominatim) {
+      net.blockNominatim = true;
+      await sw.evaluate(() => chrome.storage.local.clear()); // drop cached locations
+    }
     const page = await ctx.newPage();
     await page.goto(c.url);
     await page.waitForTimeout(500);
@@ -73,9 +92,10 @@ async function run() {
     await page.waitForTimeout(300);
     const highlighted = await page.locator('.remap-highlight').count();
 
-    const ok = rows === c.expectListings && markers === c.expectMarkers && highlighted === 1;
+    const ok = rows === c.expectListings && markers === c.expectMarkers && highlighted === 1 &&
+      (!c.blockNominatim || net.photonHits > 0);
     failed = failed || !ok;
-    console.log(`${ok ? 'PASS' : 'FAIL'} ${c.name}: status="${status}" rows=${rows} markers=${markers} highlighted=${highlighted}`);
+    console.log(`${ok ? 'PASS' : 'FAIL'} ${c.name}: status="${status}" rows=${rows} markers=${markers} highlighted=${highlighted}${c.blockNominatim ? ` photonHits=${net.photonHits}` : ''}`);
     await panel.close();
     await page.close();
   }

@@ -24,7 +24,8 @@ const state = {
 // ---------------------------------------------------------------- renderers --
 const actions = {
   show: id => highlight(id),
-  open: url => chrome.tabs.create({ url })
+  open: url => chrome.tabs.create({ url }),
+  notice: text => setStatus(text)
 };
 
 function googleRenderer(apiKey) {

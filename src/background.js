@@ -50,6 +50,11 @@ function nominatim(q) {
       q, format: 'jsonv2', limit: '1', countrycodes: 'in'
     });
     const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+    if (res.status === 403 || res.status === 429) {
+      const e = new Error(`Nominatim HTTP ${res.status}`);
+      e.blocked = true;
+      throw e;
+    }
     if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
     const data = await res.json();
     if (!data.length) return null;
@@ -58,6 +63,38 @@ function nominatim(q) {
   const p = nominatimChain.then(run, run);
   nominatimChain = p.catch(() => {});
   return p;
+}
+
+// Photon: OSM-based geocoder used when Nominatim refuses our requests.
+async function photon(q) {
+  const url = 'https://photon.komoot.io/api/?' + new URLSearchParams({ q, limit: '1', lang: 'en', bbox: '68,6,98,37' });
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
+  const data = await res.json();
+  const f = data.features && data.features[0];
+  if (!f) return null;
+  const [lng, lat] = f.geometry.coordinates;
+  const p = f.properties || {};
+  if (p.type === 'country') return null;
+  return { lat, lng, label: [p.name, p.city || p.county, p.state].filter(Boolean).join(', ') };
+}
+
+let nominatimBlocked = false;
+
+async function osmGeocode(q) {
+  if (!nominatimBlocked) {
+    try {
+      return await nominatim(q);
+    } catch (e) {
+      if (!e.blocked) throw e;
+      nominatimBlocked = true; // stay on Photon until the service worker restarts
+    }
+  }
+  try {
+    return await photon(q);
+  } catch (e) {
+    throw new Error('geocoder blocked or unavailable (' + e.message + ')');
+  }
 }
 
 async function google(q, key) {
@@ -78,7 +115,7 @@ async function google(q, key) {
 async function geocodeOne(q, settings) {
   const cached = await cacheGet(settings.provider, q);
   if (cached !== undefined) return cached;
-  const result = settings.provider === 'google' ? await google(q, settings.key) : await nominatim(q);
+  const result = settings.provider === 'google' ? await google(q, settings.key) : await osmGeocode(q);
   await cacheSet(settings.provider, q, result);
   return result;
 }
