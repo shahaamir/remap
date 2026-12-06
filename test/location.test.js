@@ -19,11 +19,16 @@ test('project + locality + city', () => {
   assert.equal(r.locality, 'Sector 43');
   assert.equal(r.sublocality, 'Godrej Woods');
   assert.equal(r.city, 'Noida');
-  assert.deepEqual(buildQueries(r), [
+  assert.deepEqual(buildQueries(r).map(x => x.q), [
     'Godrej Woods, Sector 43, Noida, India',
+    'Godrej Woods, Noida, India',
     'Sector 43, Noida, India',
+    'Godrej Woods, India',
+    'Sector 43, India',
     'Noida, India'
   ]);
+  assert.equal(buildQueries(r)[2].name, 'Sector 43');
+  assert.ok(buildQueries(r).at(-1).cityOnly);
 });
 
 test('multi-word city', () => {

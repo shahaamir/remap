@@ -166,15 +166,27 @@
     return city ? { locality: null, sublocality: null, city, source: null } : null;
   }
 
-  /** Build geocoder queries, most specific first. */
+  /**
+   * Build geocoder queries, most specific first. Each has the place name the
+   * result must carry (`name`), so wrong guesses from the geocoder can be rejected.
+   * Places are also tried without the city, because outlying towns
+   * (e.g. Chevella, listed under "Hyderabad") aren't addressed as part of it.
+   */
   function buildQueries(loc) {
     if (!loc) return [];
-    const q = [];
+    const out = [];
     const tail = loc.city ? `, ${loc.city}` : '';
-    if (loc.locality && loc.sublocality) q.push(`${loc.sublocality}, ${loc.locality}${tail}, India`);
-    if (loc.locality) q.push(`${loc.locality}${tail}, India`);
-    if (loc.city) q.push(`${loc.city}, India`);
-    return [...new Set(q)];
+    const add = (q, name, extra) => {
+      if (!out.some(x => x.q === q)) out.push(Object.assign({ q, name }, extra));
+    };
+    const { sublocality: sub, locality: lo, city } = loc;
+    if (sub && lo) add(`${sub}, ${lo}${tail}, India`, sub);
+    if (sub) add(`${sub}${tail}, India`, sub);
+    if (lo) add(`${lo}${tail}, India`, lo);
+    if (city && sub) add(`${sub}, India`, sub);
+    if (city && lo) add(`${lo}, India`, lo);
+    if (city) add(`${city}, India`, city, { cityOnly: true });
+    return out;
   }
 
   const api = { extractLocation, buildQueries, cityFromUrl, findCityInText, canonicalCity, parseInPhrase };

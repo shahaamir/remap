@@ -145,9 +145,9 @@ async function geocodeAll(token) {
       if (token !== state.token) return;
       if (!l.queries.length) { state.geo.set(l.id, { error: 'no location in text' }); scheduleRender(); continue; }
       state.geo.set(l.id, { pending: true });
-      const key = state.provider + '|' + l.queries.join('|');
+      const key = state.provider + '|' + l.queries.map(x => x.q).join('|');
       if (!state.queryCache.has(key)) {
-        state.queryCache.set(key, chrome.runtime.sendMessage({ type: 'REMAP_GEOCODE', queries: l.queries })
+        state.queryCache.set(key, chrome.runtime.sendMessage({ type: 'REMAP_GEOCODE', queries: l.queries, city: l.location && l.location.city })
           .catch(e => ({ error: e.message })));
       }
       const r = await state.queryCache.get(key);
@@ -170,7 +170,7 @@ function scheduleRender() {
 }
 
 function isApproximate(l, r) {
-  return !l.location || !l.location.locality || r.query === `${l.location.city}, India`;
+  return !l.location || !l.location.locality || !!r.approximate;
 }
 
 function buildGroups() {
@@ -236,7 +236,9 @@ function row(l) {
   const dot = document.createElement('div');
   dot.className = 'dot';
   dot.textContent = r.pending || !state.geo.has(l.id) ? '…' : r.error ? '✕' : isApproximate(l, r) ? '≈' : '📍';
-  dot.title = r.error ? `Not found: ${r.error}` : r.query ? `Matched: ${r.query}` : 'Locating…';
+  dot.title = r.error ? `Not found: ${r.error}`
+    : r.query ? [`Found: ${r.label || '?'}`, `Searched: ${r.query}`, r.why ? `Approximate: ${r.why}` : ''].filter(Boolean).join('\n')
+    : 'Locating…';
   const body = document.createElement('div');
   body.className = 'body';
   const t = document.createElement('div');

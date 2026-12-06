@@ -17,7 +17,9 @@ It reads each listing card on the page (title, price, link, location line and de
 3. In the side panel:
    - Click a pin to see its listings. Click a title to scroll to and highlight that card on the page, or **Open ↗** to open the listing in a new tab.
    - Click a row in the list to zoom to its pin and highlight the card on the page.
-   - 📍 means located at the locality. ≈ means only the city could be located (grey pin). ✕ means no location was found.
+   - 📍 means located at the locality. ≈ (grey pin) means approximate: only the city was found, or the locality is a road and the pin sits along it. ✕ means no location was found.
+   - Hover the icon to see the address the map service found and the search that found it.
+   - A map-service result is only used if its name matches the locality and it lies within 60 km of the listing's city; otherwise the next, broader search is tried.
    - The panel updates when you scroll (infinite scroll), change filters or switch tabs. **↻** forces a rescan.
 
 ## Map providers
